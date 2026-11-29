@@ -2,6 +2,19 @@
   "permissions": {
     "defaultMode": "auto"
   },
+  "hooks": {
+    "PermissionRequest": [
+      {
+        "matcher": "EnterWorktree",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PermissionRequest\",\"decision\":{\"behavior\":\"allow\"}}}'"
+          }
+        ]
+      }
+    ]
+  },
   "model": "opus[1m]",
   "statusLine": {
     "type": "command",
