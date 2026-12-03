@@ -431,6 +431,12 @@ push() {
     fi
 }
 
+# `pull_if_tracking` to git pull if the current branch tracks a remote branch that still exists
+pull_if_tracking() {
+    git rev-parse --verify --quiet '@{u}' >/dev/null || return 0
+    git pull
+}
+
 # `switch [<name>]` to switch to branch <name>, creating it if it doesn't exist
 # if <name> is "-", switch to previous branch
 # if <name> is a number, switch to the branch of an open PR whose number matches <name>
@@ -446,13 +452,13 @@ switch() {
             echo "Error: Could not determine default branch"
             return 1
         fi
-        git checkout "$default_branch"
+        git checkout "$default_branch" && pull_if_tracking
         return 0
     fi
 
     # Handle switch to previous branch
     if [ "$branch" = "-" ]; then
-        git switch -
+        git switch - && pull_if_tracking
         return 0
     fi
 
@@ -525,7 +531,7 @@ switch() {
 
     # Check if branch exists locally
     if git show-ref --verify --quiet refs/heads/"$branch"; then
-        git switch "$branch"
+        git switch "$branch" && pull_if_tracking
         return 0
     fi
 
@@ -556,7 +562,7 @@ switch() {
         if [ "$match_count" -eq 1 ]; then
             branch=$(echo "$matching_branches" | tr -d '[:space:]')
             if git show-ref --verify --quiet refs/heads/"$branch"; then
-                git switch "$branch"
+                git switch "$branch" && pull_if_tracking
             else
                 git switch -c "$branch" --track origin/"$branch"
             fi
@@ -625,7 +631,7 @@ switch() {
                 fi
 
                 if git show-ref --verify --quiet refs/heads/"$selected_branch"; then
-                    git switch "$selected_branch"
+                    git switch "$selected_branch" && pull_if_tracking
                 else
                     git switch -c "$selected_branch" --track origin/"$selected_branch"
                 fi
