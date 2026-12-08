@@ -1,7 +1,11 @@
 {
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"
+  },
   "permissions": {
     "defaultMode": "auto"
   },
+  "model": "opus[1m]",
   "hooks": {
     "PermissionRequest": [
       {
@@ -15,7 +19,6 @@
       }
     ]
   },
-  "model": "opus[1m]",
   "statusLine": {
     "type": "command",
     "command": "bash ~/.claude/statusline-command.sh"
@@ -29,11 +32,11 @@
   "modelSettings": {
     "claude-opus-5-5": {
       "effortLevel": "max"
+    },
+    "claude-fable-5-2": {
+      "effortLevel": "high"
     }
   },
   "theme": "auto",
-  "idleCompaction": false,
-  "env": {
-    "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"
-  }
+  "idleCompaction": false
 }
