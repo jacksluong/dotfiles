@@ -25,6 +25,7 @@
   hrm-timeout      300
   combo-timeout    60
   tap-flow-timeout 110
+  mod-x2-delay     75
 
   ;; Variables used to implement chordal hold for home row mods
   ;; Left-hand non-HRM keys in defsrc
@@ -57,6 +58,14 @@
   H-d (multi lsft lctl lalt lmet down)
   H-u (multi lsft lctl lalt lmet up)
   H-z (multi lsft lctl lalt lmet z)
+
+  ;; Modifier tapped twice
+  la2 (macro lalt $mod-x2-delay lalt)
+  ra2 (macro ralt $mod-x2-delay ralt)
+  ls2 (macro lsft $mod-x2-delay lsft)
+  rs2 (macro rsft $mod-x2-delay rsft)
+  lm2 (macro lmet $mod-x2-delay lmet)
+  rm2 (macro rmet $mod-x2-delay rmet)
 
   ;; Layer access
   bas (layer-switch base)
@@ -287,9 +296,9 @@
 (deflayer launcher
   _    _    _    _    _    _    _    _    _    _    _    _    _
   XX   XX   XX   XX   XX   XX   XX   XX   XX   XX   XX   XX   XX   XX
-  XX   XX   XX   XX   XX   XX   XX   @H-4 @H-5 @H-6 XX   XX   XX   XX
-  XX   XX   XX   XX   XX   XX   XX   @H-1 @H-2 @H-3 @H-0 XX   XX
-  XX   XX   XX   XX   XX   XX   XX   @H-7 @H-8 @H-9 XX   XX
+  XX   XX   XX   XX   XX   XX   @la2 @H-4 @H-5 @H-6 @ra2 XX   XX   XX
+  XX   XX   XX   XX   XX   XX   @ls2 @H-1 @H-2 @H-3 @H-0 @rs2 XX
+  XX   XX   XX   XX   XX   XX   @lm2 @H-7 @H-8 @H-9 @rm2 XX
   _    _    _    _              _              _    _    _    _    _    _
 )
 
