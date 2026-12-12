@@ -1,0 +1,15 @@
+approval_policy = "on-request"
+approvals_reviewer = "auto_review"
+sandbox_mode = "workspace-write"
+
+model_context_window = 1000000
+model = "gpt-6.2-sol"
+model_reasoning_effort = "xhigh"
+{{- range glob (joinPath .chezmoi.destDir "Developer" "*") }}
+{{- $entry := lstat . }}
+{{- if and $entry $entry.isDir (not (hasPrefix "." (base .))) }}
+
+[projects.{{ . | toJson }}]
+trust_level = "trusted"
+{{- end }}
+{{- end }}
