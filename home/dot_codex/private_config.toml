@@ -1,4 +1,7 @@
 model_context_window = 1000000
+approval_policy = "on-request"
+approvals_reviewer = "auto_review"
+sandbox_mode = "workspace-write"
 
 [tui]
 screen_reader_detection_done = true
