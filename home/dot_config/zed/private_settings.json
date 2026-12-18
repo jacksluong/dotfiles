@@ -54,8 +54,8 @@
       "position": "right"
     },
     "max_content_width": 1200.0,
-    "show_turn_stats": false,
-    "message_editor_min_lines": 4,
+    "show_turn_stats": true,
+    "message_editor_min_lines": 5,
     "use_modifier_to_send": false,
     "thinking_display": "always_collapsed",
     "expand_terminal_card": false,
