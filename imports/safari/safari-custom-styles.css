@@ -5,6 +5,7 @@ ytd-app {
   ytd-rich-section-renderer, /* Shorts section on homepage */
   #video-preview, /* Video auto-play on homepage */
   ytd-browse[page-subtype="home"] ytd-continuation-item-renderer, /* Infinite scrolling on homepage */
+  #items > :nth-child(-n + 2), /* Home and Shorts buttons in the left sidebar */
   #voice-search-button,
   #logo
   {
@@ -19,13 +20,10 @@ ytd-app {
 
 /* Hide undesirable elements/aspects of Reddit's interface */
 shreddit-app {
-  /* Disable infinite scrolling on Reddit */
-  shreddit-feed > :nth-child(n+26) {
-    display: none !important;
-  }
-  
-  /* Hide logo in header bar on Reddit */
-  #reddit-logo {
+  shreddit-feed > :nth-child(n+26), /* Disable infinite scrolling on Reddit */
+  #flex-left-nav-container, /* Left sidebar */
+  #reddit-logo
+  {
     display: none !important;
   }
 }
