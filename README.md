@@ -153,9 +153,8 @@ pulls those changes back into the repo.
 ### Homebrew
 
 `Brewfile` installs on every machine CLI tools (`git`, `bat`, `fzf`, `gh`,
-`pyenv`, `kanata`, `chezmoi`, etc.), zsh plugins, a few apps (ClaudeUsageBar,
-AutoPiP, Raycast, Claude, Craft), and the Fira Code Nerd Font (gotta love
-ligatures!).
+`pyenv`, `kanata`, `chezmoi`, etc.), zsh plugins, a few apps (AutoPiP,
+Raycast, Claude, Craft), and the Fira Code Nerd Font (gotta love ligatures!).
 
 The app bundles chosen during setup add more:
 

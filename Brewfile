@@ -1,5 +1,4 @@
 # Homebrew refuses to load non-official taps until they are trusted
-tap "artzainnn/tap", trusted: { casks: ["claudeusagebar"] }
 tap "vordenken/autopip", "https://github.com/vordenken/AutoPiP", trusted: { casks: ["autopip"] }
 
 # --- Formulae ---
@@ -25,7 +24,6 @@ brew "mas"
 # --- Casks ---
 # Bundle-specific apps live in Brewfile.personal and Brewfile.work, installed
 # based on the answers to the `chezmoi init` prompts
-cask "claudeusagebar", args: { adopt: true }
 cask "autopip", args: { adopt: true }
 cask "raycast", args: { adopt: true }
 cask "claude", args: { adopt: true }
