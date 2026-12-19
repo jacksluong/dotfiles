@@ -6,6 +6,8 @@ ytd-app {
   #video-preview, /* Video auto-play on homepage */
   ytd-browse[page-subtype="home"] ytd-continuation-item-renderer, /* Infinite scrolling on homepage */
   #items > :nth-child(-n + 2), /* Home and Shorts buttons in the left sidebar */
+  button[aria-label="Ask YouTube"],
+  #guide-button,
   #voice-search-button,
   #logo
   {
@@ -15,6 +17,11 @@ ytd-app {
   /* Only show CC and playback speed settings on a video, identifying by their SVGs icons */
   .ytp-settings-menu .ytp-panel:not(:has(.ytp-panel-header)) .ytp-panel-menu > .ytp-menuitem:not(:has(path[d^="M21.20 3.01"])):not(:has(path[d^="M12 1c1.44"])) {
     display: none !important;
+  }
+
+  /* Shrink the header bar to accommodate for the reomved pills strip */
+  #frosted-glass {
+    height: 56px !important;
   }
 }
 
