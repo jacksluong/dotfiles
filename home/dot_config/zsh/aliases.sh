@@ -4,8 +4,21 @@
 # but both are resolved at call time, so load order of files doesn't matter here.
 
 if [[ $- == *i* ]]; then
-    # Never accidentally permanently delete files
-    alias rm='trash'
+    # Never accidentally permanently delete files, ignoring rm flags like -rf
+    rm() {
+        local arg files=() opts_done=0
+        for arg in "$@"; do
+            if (( ! opts_done )) && [[ "$arg" == -- ]]; then
+                opts_done=1
+            elif (( ! opts_done )) && [[ "$arg" == -* ]]; then
+                continue
+            else
+                [[ "$arg" == -* ]] && arg="./$arg"
+                files+=("$arg")
+            fi
+        done
+        trash "${files[@]}"
+    }
 
     # `restart` to make any changes to .zshrc, .zprofile, etc. active in the current shell
     alias restart='exec zsh -l'
