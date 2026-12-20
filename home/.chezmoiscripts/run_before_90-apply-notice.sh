@@ -4,4 +4,4 @@
 # `before` script and before any `after` script
 set -euo pipefail
 
-echo "==> Writing managed files and refreshing skills repo"
+echo "==> Writing managed files and refreshing skills and Raycast extensions repos"

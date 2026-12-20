@@ -8,3 +8,13 @@
     refreshPeriod = "1m"
     [ "Developer/skills".pull ]
         args = ["--autostash", "--rebase"]
+
+# Personal Raycast extensions repo. Cloned to ~/Developer/raycast-extensions,
+# then installed into Raycast by
+# .chezmoiscripts/run_after_85-raycast-extensions.sh.
+["Developer/raycast-extensions"]
+    type = "git-repo"
+    url = "https://github.com/jacksluong/raycast-extensions.git"
+    refreshPeriod = "1m"
+    [ "Developer/raycast-extensions".pull ]
+        args = ["--autostash", "--rebase"]

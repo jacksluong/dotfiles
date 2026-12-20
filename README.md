@@ -27,6 +27,7 @@ few setup questions, then applies it. This will:
 - Set up keyboard remapping (kanata and Barnata)
 - Set the Dock's pinned items
 - Open every installed app once
+- Install my Raycast extensions
 
 ### Setup questions
 
@@ -139,6 +140,18 @@ agent session. I also have the [Playwright CLI](https://playwright.dev/) skill
 installed globally, but it is installed via script and not tracked by
 `chezmoi`.
 
+### Raycast extensions
+
+My Raycast extensions live in their own repo,
+[jacksluong/raycast-extensions](https://github.com/jacksluong/raycast-extensions).
+Like the skills repo, it is a chezmoi external, so chezmoi clones it to
+`~/Developer/raycast-extensions` and pulls it whenever chezmoi is applied.
+
+After each apply, a setup script runs the repo's `install.sh` for every
+extension that Raycast doesn't have yet. Widgets and menu bar commands still
+need to be added in Raycast by hand. To reinstall an extension after it
+changes, run `./install.sh <folder>` in the repo.
+
 ### Editor
 
 The settings and keybindings for my code editor, [Zed](https://zed.dev), are
@@ -192,7 +205,7 @@ Also managed are `~/.vimrc` (bootstraps vim-plug), `~/.config/git/ignore`,
 chezmoi diff     # preview
 chezmoi apply    # sync repo to $HOME
 chezmoi re-add   # pull edits made in $HOME back into the repo
-chezmoi update   # pull this repo and the skills repo, then apply
+chezmoi update   # pull this repo and its external repos, then apply
 ```
 
 Edit files in this repo, or edit the deployed file and re-add it. Setup
@@ -207,14 +220,14 @@ Each `chezmoi apply` then goes through three phases:
    Homebrew, install the latest Python with pyenv, set up tools that ship their
    own installer (e.g., Claude Code, pnpm, Node.js, playwright-cli, gcloud, Barnata), set up SSH
    keys, and do other things.
-2. **The apply.** I have chezmoi track an external git repo that contains my AI
-   skills, so that gets cloned. Then, every managed file is rendered and written
-   to its place in `$HOME`. This includes all the files related to shell setup,
-   app config (Zed, Claude Code, etc.), and more.
+2. **The apply.** I have chezmoi track external git repos for my AI skills
+   and Raycast extensions, so those get cloned. Then, every managed file is
+   rendered and written to its place in `$HOME`. This includes all the files
+   related to shell setup, app config (Zed, Claude Code, etc.), and more.
 3. **`after` scripts.** More scripts that live in `home/.chezmoiscripts/` but
    run after the apply. Their actions include but are not limited to: install
-   vim plugins, clone my repos, set up my keyboard as described above, and open
-   every installed app.
+   vim plugins, clone my repos, set up my keyboard as described above, open
+   every installed app, and install my Raycast extensions.
 
 > Note: `home/` is the source directory for `$HOME`, which determines where
   files are written. Nothing outside of `home/` is managed by chezmoi.
