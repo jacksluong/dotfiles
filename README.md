@@ -21,7 +21,7 @@ few setup questions, then applies it. This will:
 - Set up SSH keys for GitHub
 - Install Homebrew, its packages, and Mac apps
 - Create and populate `~/Developer`
-- Install remaining tools (e.g., Claude Code, pnpm, Node.js, Barnata)
+- Install remaining tools (e.g., Claude Code, pnpm, Node.js, Barnata, Bouncer)
 - Write every managed file
 - Set up symlinks for personal AI skills repo
 - Set up keyboard remapping (kanata and Barnata)
@@ -149,6 +149,12 @@ extension that Raycast doesn't have yet. Widgets and menu bar commands still
 need to be added in Raycast by hand. To reinstall an extension after it
 changes, run `./install.sh <folder>` in the repo.
 
+### Bouncer
+
+To limit my time on sites like Reddit and YouTube, I use
+[Bouncer](https://github.com/jacksluong/bouncer), a Safari extension I
+created. It still needs to be turned on in Safari by hand.
+
 ### Editor
 
 The settings and keybindings for my code editor, [Zed](https://zed.dev), are
@@ -215,7 +221,7 @@ Each `chezmoi apply` then goes through three phases:
 1. **`before` scripts.** These scripts live in `home/.chezmoiscripts/` and run
    before the apply itself, in alphabetical order. In this repo, they install
    Homebrew, install the latest Python with pyenv, set up tools that ship their
-   own installer (e.g., Claude Code, pnpm, Node.js, playwright-cli, gcloud, Barnata), set up SSH
+   own installer (e.g., Claude Code, pnpm, Node.js, playwright-cli, gcloud, Barnata, Bouncer), set up SSH
    keys, and do other things.
 2. **The apply.** I have chezmoi track external git repos for my AI skills
    and Raycast extensions, so those get cloned. Then, every managed file is

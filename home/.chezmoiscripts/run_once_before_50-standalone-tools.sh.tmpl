@@ -49,6 +49,21 @@ if [[ ! -d /Applications/Barnata.app ]]; then
   rm -rf "$barnata_tmp"
 fi
 
+# Bouncer
+if [[ ! -d /Applications/Bouncer.app ]]; then
+  echo "==> Installing Bouncer"
+  bouncer_latest="$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/jacksluong/bouncer/releases/latest)"
+  bouncer_version="${bouncer_latest##*/v}"
+  bouncer_tmp="$(mktemp -d)"
+  curl -fsSL -o "$bouncer_tmp/Bouncer.dmg" \
+    "https://github.com/jacksluong/bouncer/releases/download/v$bouncer_version/Bouncer-$bouncer_version.dmg"
+  hdiutil attach "$bouncer_tmp/Bouncer.dmg" -nobrowse -readonly -quiet -mountpoint "$bouncer_tmp/mnt"
+  ditto "$bouncer_tmp/mnt/Bouncer.app" /Applications/Bouncer.app \
+    || { hdiutil detach "$bouncer_tmp/mnt" -quiet; rm -rf /Applications/Bouncer.app; exit 1; }
+  hdiutil detach "$bouncer_tmp/mnt" -quiet
+  rm -rf "$bouncer_tmp"
+fi
+
 # playwright-cli comes from pnpm, so put pnpm on PATH before checking for either
 export PNPM_HOME="${PNPM_HOME:-$HOME/Library/pnpm}"
 export PATH="$PNPM_HOME:$PNPM_HOME/bin:$PATH"
