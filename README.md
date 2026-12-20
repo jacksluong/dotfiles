@@ -109,9 +109,6 @@ Multiple files are written to `~/.claude/`:
 - `statusline-command.sh` - custom status line showing model, context use,
   rate limits, and diff size
 
-Anthropic's [frontend-design](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/frontend-design)
-plugin is installed by a setup script and enabled in `settings.json`.
-
 ### Codex
 
 On work machines, the Codex CLI is installed with its standalone installer.
