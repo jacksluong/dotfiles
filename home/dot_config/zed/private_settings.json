@@ -189,7 +189,7 @@
         "ultracode": false,
         "fast": false,
         "mode": "auto",
-        "effort": "xhigh",
+        "effort": "max",
         "model": "opus"
       },
       "favorite_config_option_values": {
