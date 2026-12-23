@@ -1,4 +1,6 @@
 # Engineering
+Hacky solutions are not acceptable. Solve problems through the documented, supported use of APIs, libraries, and applications. Do not reverse-engineer something to find a workaround, or rely on private APIs, undocumented behavior, or anything else that is obscure, risky, or likely to break, just to fulfill a request. If there is no supported way to do it, say so and suggest the closest supported alternative.
+
 When editing READMEs, keep text simple and always omit the reasoning behind decisions unless otherwise specified.
 
 When adding or editing code, match the style of the code and comments around it. A new comment should be as short and as plain as its neighbors: if nearby comments are a one-line label, write a one-line label. Do not explain reasoning or background in a comment unless the nearby comments do.
@@ -12,6 +14,9 @@ Always follow repo instructions, you don't have to ask unless it conflicts with 
 Never include any AI agent as a co-author of commits or mention any AI agent or tool in PR descriptions, comments, or anything Git-related.
 
 This machine does not have `npm` or `npx` installed; it exclusively uses `pnpm` and `pnpm dlx` instead, with node installed via `pnpm`.
+
+# Frontend
+For UI design, use as little visible text as possible. More information is not always better. Before you add a label, description, hint, or helper text, try to convey the same thing through the design or eliminate the need for it entirely by considering aspects like hierarchy, layout, icons, color, how elements respond to interaction, size, etc. If something needs an explanation, first make it more intuitive. Add text only when the meaning would still be unclear without it.
 
 # Worktrees
 Make code changes in a git worktree, so the user's main checkout stays as it is. Skip this for read-only tasks, files outside a git repo, the `~/Developer/dotfiles` and `~/Developer/skills` repos, or when the user says to work in the current checkout. If the repo's instructions say how to use worktrees, follow them instead.
