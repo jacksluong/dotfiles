@@ -28,7 +28,7 @@ ytd-app {
 /* Hide undesirable elements/aspects of Reddit's interface */
 shreddit-app {
   shreddit-feed > :nth-child(n+26), /* Disable infinite scrolling on Reddit */
-  #flex-left-nav-container, /* Left sidebar */
+  #flex-left-nav-container, .hoverable-target.hovered, /* Left sidebar */
   #reddit-logo
   {
     display: none !important;
