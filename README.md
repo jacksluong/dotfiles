@@ -214,6 +214,9 @@ chezmoi update   # pull this repo and its external repos, then apply
 Edit files in this repo, or edit the deployed file and re-add it. Setup
 scripts are idempotent.
 
+A post-commit hook in `.githooks/` applies the files changed by each commit. It
+skips files with conflicts and lists them to apply by hand.
+
 ## How it works
 
 Each `chezmoi apply` then goes through three phases:

@@ -1,0 +1,38 @@
+#!/bin/bash
+#
+# Applies the files changed by the commit. Skips files with conflicts and
+# lists them to apply by hand.
+set -euo pipefail
+
+source_dir="$(chezmoi source-path)"
+
+# Skip commits made in a linked worktree
+if [[ "$source_dir" != "$(git rev-parse --show-toplevel)/home" ]]; then
+  exit 0
+fi
+
+changed="$(git diff-tree -r --root --no-commit-id --name-only --diff-filter=d --relative=home HEAD)"
+if [[ -z "$changed" ]]; then
+  exit 0
+fi
+
+# Templates change along with the files they include
+includes="$(sed 's/.*/include "&"/' <<<"$changed")"
+templates="$(cd "$source_dir" && find . -name '*.tmpl' -exec grep -lF "$includes" {} + | sed 's|^\./||' || true)"
+
+skipped=()
+while IFS= read -r file; do
+  grep -qxF "$file" <<<"$changed"$'\n'"$templates" || continue
+  target="$(chezmoi target-path "$source_dir/$file")"
+  name="~${target#"$HOME"}"
+  if chezmoi apply --parent-dirs --less-interactive --error-on-conflict "$target"; then
+    echo "==> Applied $name"
+  else
+    skipped+=("$name")
+  fi
+done < <(chezmoi managed --include=files,symlinks --path-style=source-relative)
+
+if [[ ${#skipped[@]} -gt 0 ]]; then
+  echo "==> Skipped because of conflicts or errors. Apply by hand:" >&2
+  printf '  chezmoi apply --less-interactive %s\n' "${skipped[@]}" >&2
+fi
