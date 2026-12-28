@@ -166,6 +166,21 @@ icd() {
         fi
     }
 
+    # Use ~ for home in a path, then replace leading directories with … if it exceeds max width
+    # Sets result in _truncated variable (avoids subshell)
+    # Args: path, max_width
+    truncate_path() {
+        local path_str=$1
+        [[ $path_str/ = "$HOME"/* ]] && path_str="~${path_str#"$HOME"}"
+        if [[ ${#path_str} -gt $2 ]]; then
+            path_str="…/${path_str#*/}"
+            while [[ ${#path_str} -gt $2 ]] && [[ $path_str = …/*/* ]]; do
+                path_str="…/${path_str#…/*/}"
+            done
+        fi
+        truncate_name "$path_str" $2
+    }
+
     ## --- Rendering functions ---
 
     # Move cursor to the first row of the browser
@@ -233,7 +248,7 @@ icd() {
                 done
 
             # Show placeholder text when directory has no files
-            elif [[ $row -eq 0 ]] && [[ $num_files -eq 0 ]]; then
+            elif [[ $num_file_cols -gt 0 ]] && [[ $row -eq 0 ]] && [[ $num_files -eq 0 ]]; then
                 row_text="${_dim}No files here${_sgr0}"
             fi
             file_text_cache+=("$row_text")
@@ -334,18 +349,28 @@ icd() {
 
     # Display the current search string with cursor
     render_search_string() {
-        printf "${_rc}${_cud1}${_cud1}${_cuf4}${_bold}%s${_el}${_sgr0}_\n" "$search_str"
+        local visible_str=$search_str
+        local lim_width=$((_term_cols - 4 - 1 - 1))  # 4 for search icon, 1 for cursor, 1 for buffer
+        [[ ${#visible_str} -gt $lim_width ]] && visible_str="…${visible_str:$((${#visible_str} - lim_width + 1))}"
+        printf "${_rc}${_cud1}${_cud1}${_cuf4}${_bold}%s${_el}${_sgr0}_\n" "$visible_str"
     }
 
     # Display the header showing current directory and keyboard controls
     render_heading() {
         printf "${_rc}"
-        local pwd_str=$PWD
-        local lim_width=$((_term_cols - 20 - 5))  # 20 for "Change directory to ", 5 for buffer
+        local lim_width=$((_term_cols - 20 - 1))  # 20 for "Change directory to ", 1 for buffer
         [[ lim_width -gt MAX_DIR_WIDTH ]] && lim_width=$MAX_DIR_WIDTH
-        [[ ${#pwd_str} -gt $lim_width ]] && pwd_str="...${pwd_str:$((${#pwd_str} - lim_width + 3))}"
-        printf "${_smul}Change directory to ${_bold}%s${_sgr0}${_el}\n" "$pwd_str"
-        printf "${_dim}↑↓:select ←:parent →:enter ⏎:confirm ESC:cancel TAB:hidden type:search${_sgr0}${_el}\n"
+        truncate_path "$PWD" $lim_width
+        printf "${_smul}Change directory to ${_bold}%s${_sgr0}${_el}\n" "$_truncated"
+
+        # Drop hints from the end until the line fits
+        local hints="↑↓:select ←:parent →:enter ⏎:confirm ESC:cancel TAB:hidden type:search"
+        local hint=''
+        for hint in " type:search" " TAB:hidden" " ESC:cancel"; do
+            [[ ${#hints} -ge $_term_cols ]] && hints="${hints%"$hint"}"
+        done
+        truncate_name "$hints" $((_term_cols - 1))
+        printf "${_dim}%s${_sgr0}${_el}\n" "$_truncated"
     }
 
     ## --- Set up ---
