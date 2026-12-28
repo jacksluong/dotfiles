@@ -166,12 +166,20 @@ icd() {
         fi
     }
 
+    # Use ~ for home in a path
+    # Sets result in _tilde_path variable (avoids subshell)
+    # Args: path
+    abbreviate_home() {
+        _tilde_path=$1
+        [[ $1/ = "$HOME"/* ]] && _tilde_path="~${1#"$HOME"}"
+    }
+
     # Use ~ for home in a path, then replace leading directories with … if it exceeds max width
     # Sets result in _truncated variable (avoids subshell)
     # Args: path, max_width
     truncate_path() {
-        local path_str=$1
-        [[ $path_str/ = "$HOME"/* ]] && path_str="~${path_str#"$HOME"}"
+        abbreviate_home "$1"
+        local path_str=$_tilde_path
         if [[ ${#path_str} -gt $2 ]]; then
             path_str="…/${path_str#*/}"
             while [[ ${#path_str} -gt $2 ]] && [[ $path_str = …/*/* ]]; do
@@ -377,7 +385,7 @@ icd() {
 
     # Initialize variables
     local search_str='' prev_dir='' initial_pwd=$PWD initial_oldpwd=$OLDPWD
-    local show_hidden=false _truncated='' _key='' _lowered='' _index=-1
+    local show_hidden=false _truncated='' _tilde_path='' _key='' _lowered='' _index=-1
     local current_files=()
     local file_text_cache=()
     local all_dirs_lower=()
@@ -406,14 +414,16 @@ icd() {
         cleanup_base
         builtin cd $initial_pwd  # support expected `cd -` behavior after exiting
         builtin cd $OLDPWD
-        printf "Working directory changed: ${_bold}%s${_el}${_sgr0}\n" "$(pwd)"
+        abbreviate_home "$PWD"
+        printf "Working directory changed: ${_bold}%s${_el}${_sgr0}\n" "$_tilde_path"
     }
 
     cleanup_cancel() {
         cleanup_base
         builtin cd $initial_oldpwd
         builtin cd $initial_pwd  # restore expected `cd -` behavior
-        printf "Restored working directory: ${_bold}%s${_el}${_sgr0}\n" "$(pwd)"
+        abbreviate_home "$PWD"
+        printf "Restored working directory: ${_bold}%s${_el}${_sgr0}\n" "$_tilde_path"
         return
     }
 
