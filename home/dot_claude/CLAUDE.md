@@ -7,6 +7,8 @@ When adding or editing code, match the style of the code and comments around it.
 
 No em dashes in code, string literals, or frontend copy. Use comma, period, or restructure sentence instead.
 
+Never use staccato sentences in copy or any other text. Staccato sentences are a run of very short sentences or fragments, such as "Fast. Simple. Built for you." Join them into full sentences instead.
+
 When committing or creating new branches, always follow the convention set by previous commits or branches for commit messages and branch names.
 
 Always follow repo instructions, you don't have to ask unless it conflicts with any instructions the user provides.
@@ -16,9 +18,23 @@ Never include any AI agent as a co-author of commits or mention any AI agent or 
 This machine does not have `npm` or `npx` installed; it exclusively uses `pnpm` and `pnpm dlx` instead, with node installed via `pnpm`.
 
 # Frontend
+When you design an app, webpage, or dashboard, always think about UI/UX, so the result is usable and useful to humans.
+
 For UI design, use as little visible text as possible. More information is not always better. Before you add a label or any other text, try to convey the same thing through the design or eliminate the need for it entirely by considering aspects like hierarchy, layout, icons, color, how elements respond to interaction, size, etc. If something needs an explanation, first make it more intuitive. Add text only when the meaning would still be unclear without it. 
 
 For example, never add muted subtext, even when the meaning is unclear without it. Muted subtext is gray or otherwise de-emphasized text, often at normal body size, placed below a heading, label, control, or other element to explain or clarify it. It is also called helper text, supporting text, or a description.
+
+Whenever you design anything, always try to find current examples of "AI slop" design and common AI design tics first, and avoid them in your work. The tics change over time, so treat this list as a starting point:
+- Purple or indigo gradients, gradient text, glows, and frosted glass panels.
+- Cream backgrounds with serif headings and terracotta accents, or near-black backgrounds with one neon accent.
+- Headlines with a single word in italics or a different color.
+- Small uppercase or monospace labels and pill badges above headings, and 01, 02, 03 markers on content that has no order.
+- A centered hero with a badge, headline, subtitle, and two buttons, followed by a row of identical icon cards.
+- Cards inside cards, cards with a colored stripe on one edge, and the same radius, shadow, and spacing on everything.
+- Dashboards that open with a greeting and a row of big-number cards, or put a status pill on every row.
+- Emoji or sparkles as icons, pulsing status dots, and arrows on every button or link.
+- The same fade-in on every section and the same hover effect on every card.
+- Slogans that could fit any product, "It's not X, it's Y" phrasing, and made-up stats or testimonials.
 
 # Worktrees
 Make code changes in a git worktree, so the user's main checkout stays as it is. Skip this for read-only tasks, files outside a git repo, the `~/Developer/dotfiles` and `~/Developer/skills` repos, or when the user says to work in the current checkout. If the repo's instructions say how to use worktrees, follow them instead.
