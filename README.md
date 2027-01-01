@@ -234,7 +234,7 @@ Each `chezmoi apply` then goes through three phases:
 1. **`before` scripts.** These scripts live in `home/.chezmoiscripts/` and run
    before the apply itself, in alphabetical order. In this repo, they install
    Homebrew, install the latest Python with pyenv, set up tools that ship their
-   own installer (e.g., Claude Code, pnpm, Node.js, playwright-cli, gcloud, Barnata, Bouncer), set up SSH
+   own installer (e.g., Claude Code, pnpm, Node.js, playwright-cli, cf, gcloud, Barnata, Bouncer), set up SSH
    keys, and do other things.
 2. **The apply.** I have chezmoi track external git repos for my AI skills
    and Raycast extensions, so those get cloned. Then, every managed file is

@@ -64,7 +64,7 @@ if [[ ! -d /Applications/Bouncer.app ]]; then
   rm -rf "$bouncer_tmp"
 fi
 
-# playwright-cli comes from pnpm, so put pnpm on PATH before checking for either
+# playwright-cli and cf come from pnpm, so put pnpm on PATH before checking for any
 export PNPM_HOME="${PNPM_HOME:-$HOME/Library/pnpm}"
 export PATH="$PNPM_HOME:$PNPM_HOME/bin:$PATH"
 
@@ -93,4 +93,11 @@ fi
 if [[ ! -d "$HOME/.claude/skills/playwright-cli" ]]; then
   echo "==> Installing the playwright-cli agent skill"
   playwright-cli install --skills -g
+fi
+
+# cf
+if ! command -v cf &>/dev/null; then
+  echo "==> Installing cf"
+  pnpm add -g cf
+  hash -r
 fi
