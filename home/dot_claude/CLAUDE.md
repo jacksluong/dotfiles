@@ -60,6 +60,20 @@ Remove a worktree when its PR has merged, or when you created it in this session
 - Keep the note to one screen and rewrite it as work progresses. Include the status (`active`, `blocked`, or `done`), goal, acceptance criteria and user constraints, meaningful decisions and why, completed and in-progress work, verification commands and results, blockers, and the first concrete next step. Link to existing plans, issues, and relevant files. Leave out secrets.
 - Update the note when the approach changes, a meaningful change lands, a check reveals something, or work gets blocked. Save it before long verification runs and before ending a turn that advanced the task. Mark it `done` when the task is complete.
 
+# Memory limits
+Run benchmarks, fuzzers, stress tests, repro programs, and heavy test suites through `limit-memory`, one at a time. It ends the command and the processes it starts once they use too much memory, GPU memory included, and prints the peak.
+
+`limit-memory [--gb 24] [--seconds 600] <command>`
+
+- The default limit is half of the Mac's memory. Raise it only for a run that is known to need more, and never above three-quarters.
+- Start a new kind of run at a small size and check its peak before the full size. If the run is too short for a reliable peak, make it larger.
+- When it ends a run for memory, find the cause before you run that command again.
+- It does not cover processes that the command does not start itself, such as apps in a simulator. Check those with `footprint`. Never use the `rss` of `ps` as a limit, since it leaves out GPU memory.
+- It cannot read memory in a sandbox that blocks `ps` or `footprint`, such as the Codex sandbox, and does not start the command there. Request approval to run it outside the sandbox.
+- Do not end it with `kill -9`, since the command then keeps running without a limit.
+- If the repo has its own memory limit, use that one.
+- Give these rules to subagents that run such commands.
+
 # Behavior
 Ask clarification questions before you start when a request is unclear or has a choice only the user can make. Once the task is clear, keep working without stopping to ask about things you can decide yourself. Risky or destructive actions still need a go-ahead.
 

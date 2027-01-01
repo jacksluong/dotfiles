@@ -1,0 +1,244 @@
+#!/usr/bin/python3
+"""Runs a command, and ends it and every process it starts once they use too much memory or time.
+
+Counts GPU memory and memory that is compressed or swapped out. Does not cover processes that
+something else starts, such as apps in a simulator, or processes of another user, such as those
+under sudo. Reads the memory a few times per second, so it can miss a short peak or a process that
+detaches in between. If SIGKILL ends the process that watches the command, the command keeps running
+without a limit.
+
+usage: limit-memory [--gb GB] [--seconds SECONDS] <command> [args ...]
+
+  --gb       the most memory the processes may use together (default: half of the Mac's)
+  --seconds  the most time the command may take (default: no limit)
+
+Exit status: the command's own, 137 over the memory limit, 124 over the time limit, 125 if the
+memory cannot be read, 127 if the command cannot start, 2 for a wrong option, or 128 plus the
+signal that ended limit-memory.
+"""
+import json
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+GB = 1024**3
+INTERVAL = 0.2
+SHORT_RUN = 2
+MOST_FAILED_READS = 10
+SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+READ_ERRORS = (subprocess.SubprocessError, OSError, ValueError, KeyError)
+
+
+def say(text):
+    print(f"limit-memory: {text}", file=sys.stderr, flush=True)
+
+
+def fail(text):
+    say(f"{text}\nusage: limit-memory [--gb GB] [--seconds SECONDS] <command> [args ...]")
+    sys.exit(2)
+
+
+def parse(args):
+    """The limits and the command."""
+    memory = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+    limits = {"--gb": memory / GB / 2, "--seconds": None}
+    while args and args[0].startswith("-"):
+        option = args.pop(0)
+        if option in ("-h", "--help"):
+            print(__doc__.strip())
+            sys.exit(0)
+        if option == "--":
+            break
+        if option not in limits:
+            fail(f"unknown option {option}")
+        try:
+            limits[option] = float(args.pop(0))
+        except (IndexError, ValueError):
+            fail(f"{option} needs a number")
+        if not 0 < limits[option] < float("inf"):
+            fail(f"{option} needs a number above 0")
+    if not args:
+        fail("no command")
+    return limits["--gb"], limits["--seconds"], args
+
+
+def send(number, target, to=os.kill):
+    try:
+        to(target, number)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+def read_processes():
+    """The parent, group, and start time of each process that is running now."""
+    args = ["/bin/ps", "-axo", "pid=,ppid=,pgid=,stat=,lstart="]
+    output = subprocess.run(args, capture_output=True, text=True, timeout=10, check=True).stdout
+    rows = {}
+    for line in output.splitlines():
+        pid, parent, group, state, started = line.split(None, 4)
+        if not state.startswith("Z"):
+            rows[int(pid)] = (int(parent), int(group), started)
+    return rows
+
+
+class Family:
+    """The processes of a command, including those that outlive the one that started them."""
+
+    def __init__(self, pid):
+        self.groups = {pid}
+        self.started = {}
+
+    def update(self):
+        """The pids that are running now."""
+        rows = read_processes()
+        # A pid with another start time belongs to a new process
+        found = {pid for pid, started in self.started.items() if rows.get(pid, (0, 0, ""))[2] == started}
+        while True:
+            # An orphan keeps the group of the process that started it
+            groups = self.groups | {rows[pid][1] for pid in found}
+            new = {pid for pid, (parent, group, _) in rows.items() if parent in found or group in groups}
+            if new <= found:
+                break
+            found |= new
+        # The id of an empty group can go to a new process
+        self.groups = {rows[pid][1] for pid in found}
+        self.started = {pid: rows[pid][2] for pid in found}
+        return found
+
+    def end(self):
+        for _ in range(100):
+            try:
+                pids = self.update()
+                if not pids:
+                    return
+                for pid in pids:
+                    send(signal.SIGKILL, pid)
+                problem = f"some processes did not end: {sorted(pids)}"
+            except READ_ERRORS:
+                # The groups of the last update
+                for group in self.groups:
+                    send(signal.SIGKILL, group, os.killpg)
+                problem = "cannot check that every process ended"
+            time.sleep(0.05)
+        say(problem)
+
+
+def read_memory(pids, path):
+    """The current and peak bytes and the name of each process."""
+    args = ["/usr/bin/footprint", "-j", path]
+    for pid in pids:
+        args += ["-p", str(pid)]
+    subprocess.run(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10, check=True)
+    with open(path) as file:
+        processes = json.load(file)["processes"]
+    # footprint looks for a name when a pid is gone
+    return {
+        p["pid"]: (p["auxiliary"]["phys_footprint"], p["auxiliary"]["phys_footprint_peak"], p["name"])
+        for p in processes
+        if p["pid"] in pids
+    }
+
+
+def stopped(starter, asked):
+    """The exit status and the reason if limit-memory itself was told to stop."""
+    if asked:
+        return 128 + asked[0], f"signal {asked[0]}"
+    if os.getppid() != starter:
+        return 125, "limit-memory was killed"
+
+
+def watch(limit_gb, limit_seconds, command, starter, asked):
+    """Runs the command and returns the exit status."""
+    try:
+        folder = tempfile.TemporaryDirectory(prefix="limit-memory-")
+        path = os.path.join(folder.name, "footprint.json")
+        read_processes()
+        read_memory({os.getpid()}, path)[os.getpid()]
+    except READ_ERRORS as error:
+        say(f"cannot read memory, so the command did not start: {error}")
+        return 125
+    stop = stopped(starter, asked)
+    if stop:
+        return stop[0]
+    try:
+        child = subprocess.Popen(command, start_new_session=True)
+    except OSError as error:
+        say(f"cannot start {command[0]}: {error.strerror}")
+        return 127
+
+    family, start = Family(child.pid), time.monotonic()
+    peak, largest, failed, status = 0, (0, command[0]), 0, 0
+    try:
+        while child.poll() is None and not stopped(starter, asked):
+            try:
+                memory = read_memory(family.update(), path)
+            except READ_ERRORS:
+                memory = {}
+            failed = 0 if memory or child.poll() is not None else failed + 1
+            together = sum(now for now, _, _ in memory.values())
+            for pid, (_, most, name) in memory.items():
+                largest = max(largest, (most, f"{name} ({pid})"))
+            peak = max(peak, together, largest[0])
+            seconds = time.monotonic() - start
+
+            if peak > limit_gb * GB:
+                status, reason = 137, f"over the memory limit of {limit_gb:g} GB"
+            elif limit_seconds and seconds > limit_seconds:
+                status, reason = 124, f"over the time limit of {limit_seconds:g} s"
+            elif failed >= MOST_FAILED_READS:
+                status, reason = 125, "cannot read its memory"
+            if status:
+                break
+            time.sleep(INTERVAL)
+        # The same signal can end the command first
+        stop = stopped(starter, asked)
+        if stop:
+            status, reason = stop
+    finally:
+        # Also ends the command when this script fails
+        if status or child.poll() is None:
+            family.end()
+        folder.cleanup()
+
+    seconds = time.monotonic() - start
+    if status:
+        say(f"ended after {seconds:.0f} s, {reason}")
+    say(f"peak {peak / GB:.2f} GB, largest process {largest[1]} with {largest[0] / GB:.2f} GB")
+    if not status and seconds < SHORT_RUN:
+        say(f"the run took {seconds:.1f} s, too short for a reliable peak")
+    try:
+        left = family.update()
+        if left:
+            say(f"still running without a limit: {sorted(left)}")
+    except READ_ERRORS:
+        say("cannot check for processes that are still running")
+    return status or (child.returncode if child.returncode >= 0 else 128 - child.returncode)
+
+
+def main():
+    limits = parse(sys.argv[1:])
+    asked = []
+    for number in SIGNALS:
+        signal.signal(number, lambda number, _: asked.append(number))
+    starter = os.getpid()
+    watcher = os.fork()
+    if not watcher:
+        # A new session, so that it can end the command when SIGKILL ends the starter and its group
+        os.setsid()
+        return watch(*limits, starter, asked)
+
+    for number in SIGNALS:
+        signal.signal(number, lambda number, _: send(number, watcher))
+    for number in asked:
+        send(number, watcher)
+    status = os.waitstatus_to_exitcode(os.waitpid(watcher, 0)[1])
+    if status < 0:
+        say("stopped by a signal, so the command may still be running without a limit")
+    return status if status >= 0 else 128 - status
+
+
+if __name__ == "__main__":
+    sys.exit(main())

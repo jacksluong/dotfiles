@@ -99,6 +99,16 @@ for my Voyager).
 To enable easier kanata management via a menu bar icon, I use [Barnata](https://github.com/jacksluong/barnata),
 an app I created. The config is tracked by chezmoi.
 
+### Memory limit
+
+`~/.local/bin/limit-memory` runs a command and ends it if it uses too much
+memory, GPU memory included. The global agent instructions tell agents to run
+heavy commands through it.
+
+```sh
+limit-memory --gb 12 --seconds 600 <command>
+```
+
 ### Claude Code
 
 Multiple files are written to `~/.claude/`:
