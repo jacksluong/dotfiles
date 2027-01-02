@@ -4,8 +4,9 @@
 Counts GPU memory and memory that is compressed or swapped out. Does not cover processes that
 something else starts, such as apps in a simulator, or processes of another user, such as those
 under sudo. Reads the memory a few times per second, so it can miss a short peak or a process that
-detaches in between. If SIGKILL ends the process that watches the command, the command keeps running
-without a limit.
+detaches in between. Warns once if it cannot read some of the processes for 30 s, and ends the
+command if it cannot read any. If SIGKILL ends the process that watches the command, the command
+keeps running without a limit.
 
 usage: limit-memory [--gb GB] [--seconds SECONDS] <command> [args ...]
 
@@ -13,8 +14,8 @@ usage: limit-memory [--gb GB] [--seconds SECONDS] <command> [args ...]
   --seconds  the most time the command may take (default: no limit)
 
 Exit status: the command's own, 137 over the memory limit, 124 over the time limit, 125 if the
-memory cannot be read, 127 if the command cannot start, 2 for a wrong option, or 128 plus the
-signal that ended limit-memory.
+memory cannot be read or limit-memory fails, 127 if the command cannot start, 2 for a wrong option,
+or 128 plus the signal that ended limit-memory.
 """
 import json
 import os
@@ -27,13 +28,16 @@ import time
 GB = 1024**3
 INTERVAL = 0.2
 SHORT_RUN = 2
-MOST_FAILED_READS = 10
+MOST_UNREAD = 30
 SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
-READ_ERRORS = (subprocess.SubprocessError, OSError, ValueError, KeyError)
 
 
 def say(text):
-    print(f"limit-memory: {text}", file=sys.stderr, flush=True)
+    try:
+        # print would fail again at exit and change the status
+        os.write(2, f"limit-memory: {text}\n".encode(errors="backslashreplace"))
+    except OSError:
+        pass
 
 
 def fail(text):
@@ -72,12 +76,23 @@ def send(number, target, to=os.kill):
         pass
 
 
+def run(*args):
+    """The output of ps or footprint."""
+    name = os.path.basename(args[0])
+    try:
+        done = subprocess.run(args, capture_output=True, text=True, errors="replace", timeout=10, check=True)
+    except subprocess.TimeoutExpired:
+        raise OSError(f"{name} timed out")
+    except subprocess.CalledProcessError as error:
+        problem = error.stderr.strip().split("\n")[-1]
+        raise OSError(problem or f"{name} failed with status {error.returncode}")
+    return done.stdout
+
+
 def read_processes():
     """The parent, group, and start time of each process that is running now."""
-    args = ["/bin/ps", "-axo", "pid=,ppid=,pgid=,stat=,lstart="]
-    output = subprocess.run(args, capture_output=True, text=True, timeout=10, check=True).stdout
     rows = {}
-    for line in output.splitlines():
+    for line in run("/bin/ps", "-axo", "pid=,ppid=,pgid=,stat=,lstart=").splitlines():
         pid, parent, group, state, started = line.split(None, 4)
         if not state.startswith("Z"):
             rows[int(pid)] = (int(parent), int(group), started)
@@ -109,7 +124,8 @@ class Family:
         return found
 
     def end(self):
-        for _ in range(100):
+        start = time.monotonic()
+        while time.monotonic() - start < 10:
             try:
                 pids = self.update()
                 if not pids:
@@ -117,7 +133,7 @@ class Family:
                 for pid in pids:
                     send(signal.SIGKILL, pid)
                 problem = f"some processes did not end: {sorted(pids)}"
-            except READ_ERRORS:
+            except Exception:
                 # The groups of the last update
                 for group in self.groups:
                     send(signal.SIGKILL, group, os.killpg)
@@ -127,19 +143,26 @@ class Family:
 
 
 def read_memory(pids, path):
-    """The current and peak bytes and the name of each process."""
+    """The current and peak bytes and the name of each process that can be read."""
     args = ["/usr/bin/footprint", "-j", path]
     for pid in pids:
         args += ["-p", str(pid)]
-    subprocess.run(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10, check=True)
+    run(*args)
     with open(path) as file:
         processes = json.load(file)["processes"]
-    # footprint looks for a name when a pid is gone
-    return {
-        p["pid"]: (p["auxiliary"]["phys_footprint"], p["auxiliary"]["phys_footprint_peak"], p["name"])
-        for p in processes
-        if p["pid"] in pids
-    }
+    memory = {}
+    for p in processes:
+        try:
+            now, most = p["auxiliary"]["phys_footprint"], p["auxiliary"]["phys_footprint_peak"]
+            # footprint looks for a name when a pid is gone
+            if p["pid"] in pids:
+                memory[p["pid"]] = int(now), int(most), p["name"]
+        except (KeyError, TypeError, ValueError):
+            # A process that ends during the read has no values
+            pass
+    if not memory:
+        raise ValueError("footprint gave no values")
+    return memory
 
 
 def stopped(starter, asked):
@@ -156,8 +179,8 @@ def watch(limit_gb, limit_seconds, command, starter, asked):
         folder = tempfile.TemporaryDirectory(prefix="limit-memory-")
         path = os.path.join(folder.name, "footprint.json")
         read_processes()
-        read_memory({os.getpid()}, path)[os.getpid()]
-    except READ_ERRORS as error:
+        read_memory({os.getpid()}, path)
+    except Exception as error:
         say(f"cannot read memory, so the command did not start: {error}")
         return 125
     stop = stopped(starter, asked)
@@ -170,26 +193,37 @@ def watch(limit_gb, limit_seconds, command, starter, asked):
         return 127
 
     family, start = Family(child.pid), time.monotonic()
-    peak, largest, failed, status = 0, (0, command[0]), 0, 0
+    peak, largest, status = 0, (0, command[0]), 0
+    last_read, missed, warned = start, {}, False
     try:
         while child.poll() is None and not stopped(starter, asked):
+            problem = None
             try:
-                memory = read_memory(family.update(), path)
-            except READ_ERRORS:
-                memory = {}
-            failed = 0 if memory or child.poll() is not None else failed + 1
-            together = sum(now for now, _, _ in memory.values())
-            for pid, (_, most, name) in memory.items():
-                largest = max(largest, (most, f"{name} ({pid})"))
-            peak = max(peak, together, largest[0])
+                pids = family.update()
+                memory = read_memory(pids, path)
+                together = sum(now for now, _, _ in memory.values())
+                for pid, (_, most, name) in memory.items():
+                    largest = max(largest, (most, f"{name} ({pid})"))
+                peak = max(peak, together, largest[0])
+                last_read = time.monotonic()
+                # When each process was first missing from the readings
+                missed = {pid: missed.get(pid, last_read) for pid in pids if pid not in memory}
+                unread = [str(pid) for pid, since in missed.items() if last_read - since > MOST_UNREAD]
+                if unread and not warned:
+                    names = run("/bin/ps", "-o", "pid=,comm=", "-p", ",".join(unread)).split("\n")
+                    say(f"cannot read, so not counted: {', '.join(name.strip() for name in names if name)}")
+                    warned = True
+            except Exception as error:
+                problem = error
             seconds = time.monotonic() - start
+            unread_seconds = time.monotonic() - last_read if problem else 0
 
             if peak > limit_gb * GB:
                 status, reason = 137, f"over the memory limit of {limit_gb:g} GB"
             elif limit_seconds and seconds > limit_seconds:
                 status, reason = 124, f"over the time limit of {limit_seconds:g} s"
-            elif failed >= MOST_FAILED_READS:
-                status, reason = 125, "cannot read its memory"
+            elif unread_seconds > MOST_UNREAD and child.poll() is None:
+                status, reason = 125, f"cannot read its memory for {unread_seconds:.0f} s: {problem}"
             if status:
                 break
             time.sleep(INTERVAL)
@@ -197,11 +231,10 @@ def watch(limit_gb, limit_seconds, command, starter, asked):
         stop = stopped(starter, asked)
         if stop:
             status, reason = stop
-    finally:
-        # Also ends the command when this script fails
-        if status or child.poll() is None:
-            family.end()
-        folder.cleanup()
+    except Exception as error:
+        status, reason = 125, f"limit-memory failed: {error!r}"
+    if status:
+        family.end()
 
     seconds = time.monotonic() - start
     if status:
@@ -213,8 +246,12 @@ def watch(limit_gb, limit_seconds, command, starter, asked):
         left = family.update()
         if left:
             say(f"still running without a limit: {sorted(left)}")
-    except READ_ERRORS:
+    except Exception:
         say("cannot check for processes that are still running")
+    try:
+        folder.cleanup()
+    except OSError:
+        pass
     return status or (child.returncode if child.returncode >= 0 else 128 - child.returncode)
 
 
